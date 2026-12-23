@@ -6,9 +6,11 @@ body{background:var(--bg);color:var(--ink);font:italic 400 20px/1.2 "EB Garamond
 /* the whole photo always shows; the bar takes 116px below it */
 main{--w:min(100vw,calc((100vh - 116px)*1190/1684));--w:min(100vw,calc((100svh - 116px)*1190/1684));width:var(--w);min-height:100vh;min-height:100svh;margin:0 auto;display:flex;flex-direction:column}
 .photo{position:relative;overflow:hidden;cursor:pointer}
-/* opens blurred like the printed calendar, comes into focus on first play */
-.photo img{display:block;width:100%;height:auto;filter:blur(26px);transform:scale(1.12);transition:filter 4s ease-out,transform 4s ease-out}
-.seen .photo img{filter:blur(0);transform:none}
+.photo img{display:block;width:100%;height:auto}
+/* opens blurred like the printed calendar; the blurred copy fades on first play */
+.photo #blur{position:absolute;inset:0;height:100%;transition:opacity 4s ease-in-out}
+.seen #blur{opacity:0}
+body:not(.seen) #blur{transition:none}
 #scan{position:absolute;top:0;bottom:0;left:0;width:2px;background:#fff;box-shadow:0 0 0 1px rgb(9 44 71/.35);opacity:0;transition:opacity .8s;will-change:transform}
 #scan.on{opacity:1}
 .bar{flex:1;display:flex;align-items:center;justify-content:space-between;padding:16px 20px calc(16px + env(safe-area-inset-bottom))}

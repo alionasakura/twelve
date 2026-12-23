@@ -13,9 +13,14 @@ function draw() {
 }
 function state() {
   document.body.classList.toggle('playing', !track.paused);
-  if (!track.paused) { document.body.classList.add('seen'); $('note').textContent = ''; }
+  if (!track.paused) { reveal(); $('note').textContent = ''; }
   btn.setAttribute('aria-label', track.paused ? 'Play' : 'Pause');
   draw();
+}
+// fade the blurred copy away once the sharp photo is ready underneath
+function reveal() {
+  const src = $('photo').src;
+  $('photo').decode().catch(() => {}).then(() => { if ($('photo').src === src) document.body.classList.add('seen'); });
 }
 function failed(e) {
   state();
@@ -50,6 +55,7 @@ function show(i) {
   document.querySelector('meta[name=theme-color]').content = m.bg;
   document.title = $('name').textContent = m.name;
   $('note').textContent = '';
+  $('blur').src = m.blur;
   $('photo').src = dir + 'photo.jpg';
   $('photo').alt = m.alt;
   track.src = dir + 'track.mp3';
