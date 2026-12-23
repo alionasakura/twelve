@@ -1,5 +1,6 @@
 // The line crosses the photo in time with the notes: each track is one
 // left-to-right scan starting at 0.3 s, plus a 9 s tail that fades out.
+const BASE = new URL('.', document.currentScript.src).href;
 const START = 0.3, TAIL = 9;
 const $ = id => document.getElementById(id);
 const track = $('track'), btn = $('play'), scan = $('scan'), photo = scan.parentElement;
@@ -40,7 +41,7 @@ let today, list, cur;
 
 function show(i) {
   cur = i;
-  const m = list[i], dir = `../${m.name.toLowerCase()}/`;
+  const m = list[i], dir = `${BASE}${m.name.toLowerCase()}/`;
   track.pause();
   document.body.classList.remove('seen', 'playing');
   document.body.style.setProperty('--bg', m.bg);
