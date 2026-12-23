@@ -1,31 +1,31 @@
 @font-face{font-family:"EB Garamond";src:url(font.woff2) format("woff2");font-style:italic;font-weight:400;font-display:swap}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:#1c1c1c;font:italic 400 18px/1.2 "EB Garamond",Garamond,Georgia,serif;-webkit-text-size-adjust:100%}
+html{overflow:hidden auto;background:#fff}
+body{position:relative;overflow:hidden;margin:0;background:#fff;color:#1c1c1c;font:italic 400 18px/1.2 "EB Garamond",Garamond,Georgia,serif;-webkit-text-size-adjust:100%}
+/* drifting patches of the photo's colours, drawn tiny and stretched so they stay soft */
+#mist{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 /* one column, sized so the whole photo, the name and the player fit on screen */
-main{width:min(100vw - 48px,(100vh - 196px)*1190/1684);width:min(100vw - 48px,(100svh - 196px)*1190/1684);min-height:100vh;min-height:100svh;margin:0 auto;display:flex;flex-direction:column;justify-content:center;position:relative}
-header{display:flex;justify-content:space-between;align-items:center;padding:20px 0 18px}
+main{--w:min(100vw - 72px,(100vh - 208px)*1190/1684);--w:min(100vw - 72px,(100svh - 208px)*1190/1684);width:var(--w);min-height:100vh;min-height:100svh;margin:0 auto;display:flex;flex-direction:column;justify-content:center;position:relative;container-type:inline-size}
+header{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:20px 0 18px}
 /* the J of the italic hangs left of its box, so nudge it back onto the photo's edge */
-h1{margin:0;padding-left:7px;font-size:52px;line-height:1;font-weight:400}
+h1{margin:0;padding-left:7px;font-size:min(52px,14cqw);line-height:1;font-weight:400}
 nav{display:none;margin-right:-8px}
-main{container-type:inline-size}
-.many h1{font-size:min(52px,14cqw)}
 .many nav{display:flex}
-button{padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 nav button{width:44px;height:44px}
 nav button:disabled{opacity:.2;cursor:default}
 nav svg{width:28px;height:14px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1}
-.photo{position:relative;overflow:hidden;cursor:pointer}
-.photo img{display:block;width:100%;height:auto}
-/* opens blurred like the printed calendar; the blurred copy fades on first play */
-.photo #blur{position:absolute;inset:0;height:100%;transition:opacity 4s ease-in-out}
-.seen #blur{opacity:0}
-body:not(.seen) #blur{transition:none}
+/* opens as a cloud of colour like the printed calendar; the photo surfaces on first play */
+.photo{position:relative;cursor:pointer;aspect-ratio:1190/1684}
+.photo img{position:absolute;display:block}
+#photo{inset:0;width:100%;height:100%;opacity:0}
+#blur{left:-25%;top:-25.35%;width:150%;height:150.7%;max-width:none}
+.seen #photo{opacity:1;transition:opacity 5s ease-in-out}
+/* the cloud lifts once the photo is there, leaving only the drifting colours */
+.seen #blur{opacity:0;transition:opacity 4s 3s ease-in-out}
 #pops{position:absolute;inset:0;width:100%;height:100%}
-.bar{display:flex;align-items:center;gap:8px;padding:14px 0 calc(14px + env(safe-area-inset-bottom))}
-#play{width:44px;height:56px;flex:none;text-align:left}
-#play svg{width:20px;height:24px;display:block;fill:currentColor}
-#wave{flex:1;min-width:0;height:56px;cursor:pointer;touch-action:none}
+.bar{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:16px 0 calc(16px + env(safe-area-inset-bottom))}
+#play{flex:none;width:58px;height:60px;padding-bottom:5px;text-align:left;font-size:26px;line-height:1}
+#wave{flex:1;min-width:0;height:60px;cursor:pointer;touch-action:none}
 :focus-visible{outline:1px solid #1c1c1c;outline-offset:3px}
-.s,.playing .p{display:none}
-.playing .s{display:inline}
-#note{position:absolute;right:0;bottom:4px;margin:0}
+#note{position:absolute;z-index:1;right:0;bottom:4px;margin:0}

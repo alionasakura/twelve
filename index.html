@@ -7,9 +7,10 @@
 <meta name="theme-color" content="#ffffff">
 <title>Twelve</title>
 <!-- The NFC tag points here. This page shows whichever month it is. -->
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
+<canvas id="mist" aria-hidden="true"></canvas>
 <main>
   <header>
     <h1 id="name"></h1>
@@ -18,15 +19,15 @@
       <button id="next" aria-label="Next month"><svg viewBox="0 0 28 14" aria-hidden="true"><path d="M1 7h25.500M21 1.500L26.500 7 21 12.500"/></svg></button>
     </nav>
   </header>
-  <div class="photo"><img id="photo" width="1190" height="1684" alt=""><img id="blur" alt=""><canvas id="pops"></canvas></div>
+  <div class="photo"><img id="blur" alt=""><img id="photo" width="1190" height="1684" alt=""><canvas id="pops"></canvas></div>
   <div class="bar">
-    <button id="play" aria-label="Play"><svg viewBox="0 0 20 24" aria-hidden="true"><path class="p" d="M1 1.500v21L19 12z"/><path class="s" d="M2 1.500h4.500v21H2zM12 1.500h4.500v21H12z"/></svg></button>
+    <button id="play">play</button>
     <canvas id="wave" role="slider" tabindex="0" aria-label="Position in the track" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
   </div>
   <p id="note" role="status"></p>
 </main>
 <audio id="track" preload="auto"></audio>
-<script src="months.js?v=5"></script>
-<script src="player.js?v=5"></script>
+<script src="months.js?v=6"></script>
+<script src="player.js?v=6"></script>
 </body>
 </html>

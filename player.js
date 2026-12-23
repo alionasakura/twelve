@@ -30,23 +30,66 @@ function drawPops(t) {
   }
   g.globalAlpha = 1;
 }
-// Loudness of the track. Played is ink; still to come is a dotted line, like the calendar grid.
-function drawWave(p) {
-  const [g, w, h] = fit(wave), n = Math.floor(w / 3), src = data.wave;
-  g.fillStyle = INK;
-  for (let i = 0; i < n; i++) {
-    const v = src.length ? src[Math.floor(i / n * src.length)] : 0;
-    const done = i / n < p, bh = 2 + v * (h - 20);
-    g.globalAlpha = done ? 1 : .28;
-    g.fillRect(i * 3, (h - bh) / 2, 1, bh);
-  }
-  g.globalAlpha = 1;
+// loudness of the track at time t, 0 to 1
+function loud(t) {
+  const v = data.wave, p = t / track.duration * v.length - .5;
+  if (!v.length || !(p >= 0)) return 0;
+  const i = Math.floor(p), f = p - i, a = v[i] || 0, b = v[i + 1] ?? a;
+  return a + (b - a) * f;
 }
-function draw() {
-  const t = track.currentTime, p = t / track.duration || 0;
-  drawPops(t); drawWave(p);
-  wave.setAttribute('aria-valuenow', Math.round(p * 100));
-  if (!track.paused) requestAnimationFrame(draw);
+// One line, like a string. It swells around the place the track has reached,
+// moves with the loudness, and settles flat when paused.
+let swell = 0, phase = 0;
+function drawLine(p, dt) {
+  const goal = track.paused ? 0 : .3 + .7 * loud(track.currentTime);
+  swell += (goal - swell) * (1 - Math.exp(-dt * (track.paused ? 2.2 : 3)));
+  phase += dt * (.6 + swell);
+  const [g, w, h] = fit(wave), mid = h / 2, x0 = 4 + p * (w - 8), wide = Math.max(38, w * .2);
+  const y = x => {
+    const d = (x - x0) / wide, edge = Math.min(1, x / 24, (w - x) / 24), env = (Math.exp(-d * d) + .09) * edge * swell * (h / 2 - 5);
+    return mid + env * (.62 * Math.sin(x * .085 - phase * 3.1) + .38 * Math.sin(x * .139 + phase * 2.3));
+  };
+  g.lineWidth = 1.25; g.strokeStyle = g.fillStyle = INK; g.lineJoin = 'round';
+  for (const [from, to, a] of [[0, x0, 1], [x0, w, .32]]) {
+    g.globalAlpha = a; g.beginPath(); g.moveTo(from, y(from));
+    for (let x = from + 1.5; x < to; x += 1.5) g.lineTo(x, y(x));
+    g.lineTo(to, y(to)); g.stroke();
+  }
+  g.globalAlpha = 1; g.beginPath(); g.arc(x0, y(x0), 3.5, 0, 7); g.fill();
+}
+// Patches of the photo's colours, drifting slowly. They breathe a little with the music.
+// x, y, size and pace of each, in the order of the month's colours (most common first).
+const PATCH = [[.05,.13,.46,1],[.97,.34,.42,-.8],[.1,.9,.5,.7],[.93,.86,.44,-1.1],[.62,.03,.36,.9],[.02,.56,.24,-1.3],[.8,.985,.22,1.2]];
+let clock = 0;
+function drawMist(dt) {
+  const c = $('mist'), W = innerWidth, H = innerHeight, k = 150 / Math.max(W, H);
+  const w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  clock += dt;
+  const g = c.getContext('2d'), unit = Math.min(w * 1.5, h);
+  g.clearRect(0, 0, w, h);
+  // on wide screens keep the patches gathered around the photo
+  const span = Math.min(w, h * .95), left = (w - span) / 2;
+  PATCH.forEach(([x, y, r, s], i) => {
+    const t = clock * .11 * s + i * 1.9;
+    const cx = left + (x + .11 * Math.sin(t) + .05 * Math.sin(t * 2.3 + i)) * span, cy = (y + .075 * Math.cos(t * .8 + i)) * h;
+    const R = r * unit * (.56 + .07 * Math.sin(t * 1.4) + .12 * swell), hex = '#' + list[cur].colours[i];
+    g.save(); g.translate(cx, cy); g.rotate(t * .5); g.scale(1, .72 + .16 * Math.sin(t * 1.1 + i));
+    const f = g.createRadialGradient(0, 0, 0, 0, 0, R);
+    [[0, 'b0'], [.3, '94'], [.6, '40'], [.82, '10'], [1, '00']].forEach(([o, a]) => f.addColorStop(o, hex + a));
+    g.fillStyle = f; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore();
+  });
+}
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let last = 0, lastMist = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const p = track.currentTime / track.duration || 0;
+  drawPops(track.currentTime); drawLine(p, dt);
+  if (now - lastMist > 32) { drawMist(still.matches ? 0 : Math.min(.1, (now - lastMist) / 1000)); lastMist = now; }
+  const v = String(Math.round(p * 100));
+  if (wave.getAttribute('aria-valuenow') !== v) wave.setAttribute('aria-valuenow', v);
+  requestAnimationFrame(frame);
 }
 
 // ---- playing ----
@@ -58,8 +101,7 @@ function reveal() {
 function state() {
   document.body.classList.toggle('playing', !track.paused);
   if (!track.paused) { reveal(); $('note').textContent = ''; }
-  $('play').setAttribute('aria-label', track.paused ? 'Play' : 'Pause');
-  draw();
+  $('play').textContent = track.paused ? 'play' : 'pause';
 }
 function failed(e) {
   state();
@@ -69,8 +111,6 @@ const toggle = () => track.paused ? track.play().catch(failed) : track.pause();
 $('play').addEventListener('click', toggle);
 document.querySelector('.photo').addEventListener('click', toggle);
 ['play', 'pause', 'ended'].forEach(e => track.addEventListener(e, state));
-track.addEventListener('seeked', () => { if (track.paused) draw(); });
-new ResizeObserver(draw).observe(wave);
 
 function seek(p) { if (track.duration) track.currentTime = Math.min(.999, Math.max(0, p)) * track.duration; }
 const at = e => seek((e.clientX - wave.getBoundingClientRect().left) / wave.clientWidth);
@@ -96,6 +136,7 @@ function show(i) {
   const m = list[i], dir = `${BASE}${m.name.toLowerCase()}/`;
   track.pause();
   document.body.classList.remove('seen', 'playing');
+  $('play').textContent = 'play';
   document.title = $('name').textContent = m.name;
   $('note').textContent = '';
   $('blur').src = m.blur;
@@ -103,7 +144,7 @@ function show(i) {
   $('photo').alt = m.alt;
   track.src = dir + 'track.mp3';
   data = { wave: [], notes: [] };
-  fetch(dir + 'data.json').then(r => r.json()).then(d => { if (cur === i) { data = d; draw(); } }).catch(() => {});
+  fetch(dir + 'data.json').then(r => r.json()).then(d => { if (cur === i) data = d; }).catch(() => {});
   document.body.classList.toggle('many', list.length > 1);
   $('prev').disabled = i === 0;
   $('next').disabled = i === list.length - 1;
@@ -126,3 +167,4 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && track.paused && monthNow().now !== today.now) start();
 });
 start();
+requestAnimationFrame(frame);
