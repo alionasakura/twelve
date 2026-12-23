@@ -16,10 +16,23 @@ function fit(c) {
 }
 const light = hex => { const n = parseInt(hex, 16); return (.3 * (n >> 16) + .59 * (n >> 8 & 255) + .11 * (n & 255)) / 255; };
 
+// The line crossing the photo in time with the scan, fading at both ends.
+function drawScan(g, w, h, t) {
+  const p = (t - START) / (track.duration - TAIL);
+  if (!(p >= 0)) return;
+  const x = Math.min(1, p) * w, a = Math.max(0, 1 - Math.max(0, p - 1) * 60);
+  if (!a) return;
+  const fade = c => { const f = g.createLinearGradient(0, 0, 0, h); [[0, 0], [.14, 1], [.86, 1], [1, 0]].forEach(([o, k]) => f.addColorStop(o, `rgba(${c},${k})`)); return f; };
+  // a faint dark glow keeps the white line readable on snow
+  g.globalAlpha = a * .16; g.fillStyle = fade('10,25,38'); g.fillRect(x - 3, 0, 6, h);
+  g.globalAlpha = a * .3; g.fillRect(x - 1.5, 0, 3, h);
+  g.globalAlpha = a; g.fillStyle = fade('255,255,255'); g.fillRect(x - .75, 0, 1.5, h);
+}
 // Each circle sits on the square of the photo that made the note, in that square's colour.
 function drawPops(t) {
   const [g, w, h] = fit(pops), LIFE = 3.2;
   if (!t || track.ended) return;
+  drawScan(g, w, h, t);
   for (const [at, x, y, hex] of data.notes) {
     const age = t - at;
     if (age < 0 || age > LIFE) continue;
@@ -142,7 +155,7 @@ function show(i) {
   $('blur').src = m.blur;
   $('photo').src = dir + 'photo.jpg';
   $('photo').alt = m.alt;
-  track.src = dir + 'track.mp3';
+  track.src = dir + 'track.mp3?v=7';
   data = { wave: [], notes: [] };
   fetch(dir + 'data.json').then(r => r.json()).then(d => { if (cur === i) data = d; }).catch(() => {});
   document.body.classList.toggle('many', list.length > 1);
