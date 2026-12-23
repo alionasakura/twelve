@@ -21,3 +21,11 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 svg{width:36px;height:36px;display:block;margin:auto;fill:currentColor}
 .s,.playing .p{display:none}
 .playing .s{display:inline}
+.ctl{display:flex;align-items:center}
+.nav{width:44px;height:44px;background:none;color:var(--ink);display:none}
+.many .nav{display:block}
+.nav:disabled{visibility:hidden}
+.nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.75}
+.many .bar{padding-right:4px}
+.many h1{font-size:min(50px,9.6vw)}
+body,html{transition:background-color .8s}

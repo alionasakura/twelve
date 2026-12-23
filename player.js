@@ -27,8 +27,51 @@ photo.addEventListener('click', toggle);
 ['play', 'pause', 'ended'].forEach(e => track.addEventListener(e, state));
 addEventListener('resize', draw);
 
-if ('mediaSession' in navigator)
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title: document.title,
-    artwork: [{ src: new URL('photo.jpg', location.href).href, type: 'image/jpeg' }]
-  });
+// ---- which month to show ----
+// Months unlock on their 1st, by the phone's own date. Before the year starts
+// it is January; after it ends everything is open. ?preview=5 acts as if it were May.
+function monthNow() {
+  const p = +new URLSearchParams(location.search).get('preview');
+  if (p >= 1 && p <= 12) return { now: p, open: p };
+  const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1;
+  return y < YEAR ? { now: 1, open: 1 } : y > YEAR ? { now: m, open: 12 } : { now: m, open: m };
+}
+let today, list, cur;
+
+function show(i) {
+  cur = i;
+  const m = list[i], dir = `../${m.name.toLowerCase()}/`;
+  track.pause();
+  document.body.classList.remove('seen', 'playing');
+  document.body.style.setProperty('--bg', m.bg);
+  document.body.style.setProperty('--ink', m.ink);
+  document.documentElement.style.background = m.bg;
+  document.querySelector('meta[name=theme-color]').content = m.bg;
+  document.title = $('name').textContent = m.name;
+  $('note').textContent = '';
+  $('photo').src = dir + 'photo.jpg';
+  $('photo').alt = m.alt;
+  track.src = dir + 'track.mp3';
+  scan.classList.remove('on');
+  document.body.classList.toggle('many', list.length > 1);
+  $('prev').disabled = i === 0;
+  $('next').disabled = i === list.length - 1;
+  if ('mediaSession' in navigator)
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: m.name,
+      artwork: [{ src: new URL(dir + 'photo.jpg', location.href).href, type: 'image/jpeg' }]
+    });
+}
+function start() {
+  today = monthNow();
+  list = MONTHS.filter(m => m.n <= today.open);
+  // the current month, or the latest one before it that is ready
+  show(Math.max(0, list.findLastIndex(m => m.n <= today.now)));
+}
+$('prev').addEventListener('click', () => show(cur - 1));
+$('next').addEventListener('click', () => show(cur + 1));
+// a tab left open since last month catches up when it is looked at again
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && track.paused && monthNow().now !== today.now) start();
+});
+start();
