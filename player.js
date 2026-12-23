@@ -155,7 +155,7 @@ function show(i) {
   $('blur').src = m.blur;
   $('photo').src = dir + 'photo.jpg';
   $('photo').alt = m.alt;
-  track.src = dir + 'track.mp3?v=7';
+  track.src = dir + 'track.mp3?v=8';
   data = { wave: [], notes: [] };
   fetch(dir + 'data.json').then(r => r.json()).then(d => { if (cur === i) data = d; }).catch(() => {});
   document.body.classList.toggle('many', list.length > 1);
