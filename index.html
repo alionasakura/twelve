@@ -4,25 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#092c47">
+<meta name="theme-color" content="#ffffff">
 <title>Twelve</title>
 <!-- The NFC tag points here. This page shows whichever month it is. -->
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <main>
-  <div class="photo"><img id="photo" width="1190" height="1684" alt=""><img id="blur" alt=""><i id="scan"></i></div>
+  <header>
+    <h1 id="name"></h1>
+    <nav>
+      <button id="prev" aria-label="Previous month"><svg viewBox="0 0 28 14" aria-hidden="true"><path d="M27 7H1.500M7 1.500L1.500 7 7 12.500"/></svg></button>
+      <button id="next" aria-label="Next month"><svg viewBox="0 0 28 14" aria-hidden="true"><path d="M1 7h25.500M21 1.500L26.500 7 21 12.500"/></svg></button>
+    </nav>
+  </header>
+  <div class="photo"><img id="photo" width="1190" height="1684" alt=""><img id="blur" alt=""><canvas id="pops"></canvas></div>
   <div class="bar">
-    <div><h1 id="name"></h1><p id="note" role="status"></p></div>
-    <div class="ctl">
-      <button id="prev" class="nav" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M8 5v14l11-7z"/><path class="s" d="M7 5h3.5v14H7zM13.500 5H17v14h-3.500z"/></svg></button>
-      <button id="next" class="nav" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-    </div>
+    <button id="play" aria-label="Play"><svg viewBox="0 0 20 24" aria-hidden="true"><path class="p" d="M1 1.500v21L19 12z"/><path class="s" d="M2 1.500h4.500v21H2zM12 1.500h4.500v21H12z"/></svg></button>
+    <canvas id="wave" role="slider" tabindex="0" aria-label="Position in the track" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
   </div>
+  <p id="note" role="status"></p>
 </main>
 <audio id="track" preload="auto"></audio>
-<script src="months.js?v=3"></script>
-<script src="player.js?v=3"></script>
+<script src="months.js?v=5"></script>
+<script src="player.js?v=5"></script>
 </body>
 </html>
