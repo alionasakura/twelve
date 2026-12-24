@@ -29,3 +29,6 @@ nav svg{width:28px;height:14px;display:block;margin:auto;fill:none;stroke:curren
 #wave{flex:1;min-width:0;height:60px;cursor:pointer;touch-action:none}
 :focus-visible{outline:1px solid #1c1c1c;outline-offset:3px}
 #note{position:absolute;z-index:1;right:0;bottom:4px;margin:0}
+#try{position:fixed;z-index:2;left:0;right:0;bottom:env(safe-area-inset-bottom);display:flex;justify-content:center;gap:8px}
+#try button{padding:8px 10px 10px;font-size:19px;opacity:.45}
+#try [aria-pressed=true]{opacity:1;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
