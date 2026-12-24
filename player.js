@@ -78,14 +78,14 @@ let motion = 'now', glow = PATCH.map(() => 0), heard = 0;
 const MOTION = {
   now: () => null,
   // each one fades in its place, one after another
-  breathe: i => ({ a: .2 + .8 * Math.pow(.5 + .5 * Math.sin(clock * 6.283 / 13 - i * 3 * 6.283 / 7), 1.3) }),
+  breathe: i => ({ a: .1 + .9 * Math.pow(.5 + .5 * Math.sin(fade * 6.283 / 9 - i * 3 * 6.283 / 7), 1.2) }),
   // each one fades away and comes back somewhere else
   travel: i => {
-    const u = clock / 17 + i / 7 + 1, n = Math.floor(u);
+    const u = fade / 12 + i / 7 + 1, n = Math.floor(u);
     return { a: Math.pow(Math.sin((u - n) * Math.PI), 1.2), slot: (i + 3 * n) % 7, turn: n * 2.4 };
   },
   // each note lights the patch nearest to its square of the photo
-  music: i => ({ a: Math.min(1, .16 + glow[i]) }),
+  music: i => ({ a: Math.min(1, .1 + glow[i]) }),
 };
 function listen(dt) {
   const t = track.currentTime, sum = PATCH.map(() => 0);
@@ -96,15 +96,19 @@ function listen(dt) {
       sum[best] = 1;
     }
   heard = t;
-  glow = glow.map((g, i) => { if (sum[i]) rise[i] = 1; const up = rise[i] * (1 - Math.exp(-dt * 2.2)); rise[i] -= up; return (g + up * .95) * Math.exp(-dt / 2.6); });
+  glow = glow.map((g, i) => { if (sum[i]) rise[i] = 1; const up = rise[i] * (1 - Math.exp(-dt * 5)); rise[i] -= up; return (g + up * .95) * Math.exp(-dt / 1.7); });
 }
 const rise = PATCH.map(() => 0);
-let clock = 0;
+// clock moves the patches, fade makes them come and go. With Reduce Motion on, only the fading runs.
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let clock = 0, fade = 0;
 function drawMist(dt) {
   const c = $('mist'), W = innerWidth, H = innerHeight, k = 150 / Math.max(W, H);
   const w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  clock += dt;
+  fade += dt; if (!still.matches) clock += dt;
+  // before the first play the opening cloud thins and thickens too
+  $('blur').style.opacity = motion === 'now' || document.body.classList.contains('seen') ? '' : .76 + .24 * Math.cos(fade * 6.283 / 9);
   const g = c.getContext('2d'), unit = Math.min(w * 1.5, h);
   g.clearRect(0, 0, w, h);
   // on wide screens keep the patches gathered around the photo
@@ -119,17 +123,16 @@ function drawMist(dt) {
     const R = r * unit * (.56 + .07 * Math.sin(t * 1.4) + .12 * swell), hex = '#' + list[cur].colours[i];
     g.save(); g.translate(cx, cy); g.rotate(t * .5); g.scale(1, .72 + .16 * Math.sin(t * 1.1 + i));
     const f = g.createRadialGradient(0, 0, 0, 0, 0, R);
-    [[0, 'b0'], [.3, '94'], [.6, '40'], [.82, '10'], [1, '00']].forEach(([o, a]) => f.addColorStop(o, hex + a));
+    (motion === 'now' ? [[0, 'b0'], [.3, '94'], [.6, '40'], [.82, '10'], [1, '00']] : [[0, 'e6'], [.3, 'c4'], [.6, '58'], [.82, '16'], [1, '00']]).forEach(([o, a]) => f.addColorStop(o, hex + a));
     g.fillStyle = f; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore();
   });
 }
-const still = matchMedia('(prefers-reduced-motion: reduce)');
 let last = 0, lastMist = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   const p = track.currentTime / track.duration || 0;
   drawPops(track.currentTime); drawLine(p, dt);
-  if (now - lastMist > 32) { drawMist(still.matches ? 0 : Math.min(.1, (now - lastMist) / 1000)); lastMist = now; }
+  if (now - lastMist > 32) { drawMist(Math.min(.1, (now - lastMist) / 1000)); lastMist = now; }
   const v = String(Math.round(p * 100));
   if (wave.getAttribute('aria-valuenow') !== v) wave.setAttribute('aria-valuenow', v);
   requestAnimationFrame(frame);
