@@ -162,9 +162,9 @@ function show(i) {
   $('blur').src = m.blur;
   $('photo').src = dir + 'photo.jpg';
   $('photo').alt = m.alt;
-  track.src = dir + 'track.mp3?v=8';
+  track.src = dir + 'track.mp3?v=9';
   data = { wave: [], notes: [] };
-  fetch(dir + 'data.json').then(r => r.json()).then(d => { if (cur === i) data = d; }).catch(() => {});
+  fetch(dir + 'data.json?v=9').then(r => r.json()).then(d => { if (cur === i) data = d; }).catch(() => {});
   document.body.classList.toggle('many', list.length > 1);
   $('prev').disabled = i === 0;
   $('next').disabled = i === list.length - 1;
