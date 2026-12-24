@@ -70,60 +70,34 @@ function drawLine(p, dt) {
   }
   g.globalAlpha = 1; g.beginPath(); g.arc(x0, y(x0), 3.5, 0, 7); g.fill();
 }
-// Patches of the photo's colours, drifting slowly. They breathe a little with the music.
-// x, y, size and pace of each, in the order of the month's colours (most common first).
-const PATCH = [[.05,.13,.46,1],[.97,.34,.42,-.8],[.1,.9,.5,.7],[.93,.86,.44,-1.1],[.62,.03,.36,.9],[.02,.56,.24,-1.3],[.8,.985,.22,1.2]];
-// Ways for the patches to come and go. Add ?try to the address to compare them on the page.
-let motion = 'now', glow = PATCH.map(() => 0), heard = 0;
-const MOTION = {
-  now: () => null,
-  // each one fades in its place, one after another
-  breathe: i => ({ a: .1 + .9 * Math.pow(.5 + .5 * Math.sin(fade * 6.283 / 9 - i * 3 * 6.283 / 7), 1.2) }),
-  // each one fades away and comes back somewhere else
-  travel: i => {
-    const u = fade / 12 + i / 7 + 1, n = Math.floor(u);
-    return { a: Math.pow(Math.sin((u - n) * Math.PI), 1.2), slot: (i + 3 * n) % 7, turn: n * 2.4 };
-  },
-  // each note lights the patch nearest to its square of the photo
-  music: i => ({ a: Math.min(1, .1 + glow[i]) }),
-};
-function listen(dt) {
-  const t = track.currentTime, sum = PATCH.map(() => 0);
-  if (!track.paused && t > heard && t - heard < 1)
-    for (const [at, x, y] of data.notes) if (at > heard && at <= t) {
-      let best = 0, d = 9;
-      PATCH.forEach(([px, py], i) => { const e = (px - x) ** 2 + (py - y) ** 2 + glow[i] * .5; if (e < d) { d = e; best = i; } });
-      sum[best] = 1;
-    }
-  heard = t;
-  glow = glow.map((g, i) => { if (sum[i]) rise[i] = 1; const up = rise[i] * (1 - Math.exp(-dt * 5)); rise[i] -= up; return (g + up * .95) * Math.exp(-dt / 1.7); });
-}
-const rise = PATCH.map(() => 0);
-// clock moves the patches, fade makes them come and go. With Reduce Motion on, only the fading runs.
+// Patches of the photo's colours. One by one, each fades away and comes back
+// somewhere else, drifting slowly and breathing a little with the music.
+// x, y, size and pace of each place a patch can appear.
+const PLACE = [[.05,.13,.46,1],[.97,.34,.42,-.8],[.1,.9,.5,.7],[.93,.86,.44,-1.1],[.62,.03,.36,.9],[.02,.56,.24,-1.3],[.8,.985,.22,1.2]];
+const TRAVEL = 12;   // seconds from one place to the next
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let clock = 0, fade = 0;
+let drift = 0, fade = 0;
 function drawMist(dt) {
   const c = $('mist'), W = innerWidth, H = innerHeight, k = 150 / Math.max(W, H);
   const w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  fade += dt; if (!still.matches) clock += dt;
+  // with Reduce Motion on, the colours still fade but nothing drifts
+  fade += dt; if (!still.matches) drift += dt;
   // before the first play the opening cloud thins and thickens too
-  $('blur').style.opacity = motion === 'now' || document.body.classList.contains('seen') ? '' : .76 + .24 * Math.cos(fade * 6.283 / 9);
+  $('blur').style.opacity = document.body.classList.contains('seen') ? '' : .76 + .24 * Math.cos(fade * 6.283 / 9);
   const g = c.getContext('2d'), unit = Math.min(w * 1.5, h);
   g.clearRect(0, 0, w, h);
   // on wide screens keep the patches gathered around the photo
   const span = Math.min(w, h * .95), left = (w - span) / 2;
-  listen(dt);
-  PATCH.forEach((own, i) => {
-    const m = MOTION[motion](i) || { a: 1 }, [x, y, r, s] = m.slot === undefined ? own : PATCH[m.slot];
-    if (m.a < .004) return;
-    g.globalAlpha = m.a;
-    const t = (m.turn || 0) + clock * .11 * s + i * 1.9;
+  list[cur].colours.forEach((colour, i) => {
+    const u = fade / TRAVEL + i / 7 + 1, n = Math.floor(u), a = Math.pow(Math.sin((u - n) * Math.PI), 1.2);
+    if (a < .004) return;
+    const [x, y, r, s] = PLACE[(i + 3 * n) % 7], t = n * 2.4 + drift * .11 * s + i * 1.9;
     const cx = left + (x + .11 * Math.sin(t) + .05 * Math.sin(t * 2.3 + i)) * span, cy = (y + .075 * Math.cos(t * .8 + i)) * h;
-    const R = r * unit * (.56 + .07 * Math.sin(t * 1.4) + .12 * swell), hex = '#' + list[cur].colours[i];
-    g.save(); g.translate(cx, cy); g.rotate(t * .5); g.scale(1, .72 + .16 * Math.sin(t * 1.1 + i));
+    const R = r * unit * (.56 + .07 * Math.sin(t * 1.4) + .12 * swell), hex = '#' + colour;
+    g.save(); g.globalAlpha = a; g.translate(cx, cy); g.rotate(t * .5); g.scale(1, .72 + .16 * Math.sin(t * 1.1 + i));
     const f = g.createRadialGradient(0, 0, 0, 0, 0, R);
-    (motion === 'now' ? [[0, 'b0'], [.3, '94'], [.6, '40'], [.82, '10'], [1, '00']] : [[0, 'e6'], [.3, 'c4'], [.6, '58'], [.82, '16'], [1, '00']]).forEach(([o, a]) => f.addColorStop(o, hex + a));
+    [[0, 'e6'], [.3, 'c4'], [.6, '58'], [.82, '16'], [1, '00']].forEach(([o, q]) => f.addColorStop(o, hex + q));
     g.fillStyle = f; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore();
   });
 }
@@ -214,15 +188,3 @@ document.addEventListener('visibilitychange', () => {
 });
 start();
 requestAnimationFrame(frame);
-
-// ?try shows a row of words under the player for comparing the motions
-if (new URLSearchParams(location.search).has('try')) {
-  const row = document.createElement('div'); row.id = 'try';
-  for (const k in MOTION) {
-    const b = document.createElement('button'); b.textContent = k;
-    b.setAttribute('aria-pressed', k === motion);
-    b.addEventListener('click', () => { motion = k; for (const o of row.children) o.setAttribute('aria-pressed', o === b); });
-    row.append(b);
-  }
-  document.body.append(row);
-}
