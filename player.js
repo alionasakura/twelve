@@ -23,6 +23,10 @@ function drawScan(g, w, h, t) {
   const x = Math.min(1, p) * w, a = Math.max(0, 1 - Math.max(0, p - 1) * 60);
   if (!a) return;
   const fade = c => { const f = g.createLinearGradient(0, 0, 0, h); [[0, 0], [.14, 1], [.86, 1], [1, 0]].forEach(([o, k]) => f.addColorStop(o, `rgba(${c},${k})`)); return f; };
+  if (list[cur].cutout) {   // on the white page a thin ink line is enough
+    g.globalAlpha = a * .8; g.fillStyle = fade('28,28,28'); g.fillRect(x - .5, 0, 1, h);
+    g.globalAlpha = 1; return;
+  }
   // a faint dark glow keeps the white line readable on snow
   g.globalAlpha = a * .16; g.fillStyle = fade('10,25,38'); g.fillRect(x - 3, 0, 6, h);
   g.globalAlpha = a * .3; g.fillRect(x - 1.5, 0, 3, h);
@@ -92,7 +96,10 @@ function drawMist(dt) {
   list[cur].colours.forEach((colour, i) => {
     const u = fade / TRAVEL + i / 7 + 1, n = Math.floor(u), a = Math.pow(Math.sin((u - n) * Math.PI), 1.2);
     if (a < .004) return;
-    const [x, y, r, s] = PLACE[(i + 3 * n) % 7], t = n * 2.4 + drift * .11 * s + i * 1.9;
+    let [x, y, r, s] = PLACE[(i + 3 * n) % 7];
+    // a see-through photo lets the colours drift behind it
+    if (list[cur].cutout) { x = .5 + (x - .5) * .62; y = .5 + (y - .5) * .7; }
+    const t = n * 2.4 + drift * .11 * s + i * 1.9;
     const cx = left + (x + .11 * Math.sin(t) + .05 * Math.sin(t * 2.3 + i)) * span, cy = (y + .075 * Math.cos(t * .8 + i)) * h;
     const R = r * unit * (.56 + .07 * Math.sin(t * 1.4) + .12 * swell), hex = '#' + colour;
     g.save(); g.globalAlpha = a; g.translate(cx, cy); g.rotate(t * .5); g.scale(1, .72 + .16 * Math.sin(t * 1.1 + i));
@@ -153,14 +160,14 @@ function monthNow() {
 }
 function show(i) {
   cur = i;
-  const m = list[i], dir = `${BASE}${m.name.toLowerCase()}/`;
+  const m = list[i], dir = `${BASE}${m.name.toLowerCase()}/`, photo = dir + (m.cutout ? 'photo.webp' : 'photo.jpg');
   track.pause();
   document.body.classList.remove('seen', 'playing');
   $('play').textContent = 'play';
   document.title = $('name').textContent = m.name;
   $('note').textContent = '';
   $('blur').src = m.blur;
-  $('photo').src = dir + 'photo.jpg';
+  $('photo').src = photo;
   $('photo').alt = m.alt;
   track.src = dir + 'track.mp3?v=9';
   data = { wave: [], notes: [] };
@@ -171,7 +178,7 @@ function show(i) {
   if ('mediaSession' in navigator)
     navigator.mediaSession.metadata = new MediaMetadata({
       title: m.name,
-      artwork: [{ src: dir + 'photo.jpg', type: 'image/jpeg' }]
+      artwork: [{ src: photo }]
     });
 }
 function start() {
